@@ -29,20 +29,23 @@ import brandRoutes from "./routes/brand";
 import { sendError, ErrorCode, handleInternalError } from "./utils/errors";
 
 const app = express();
+app.set("trust proxy", 1);
 
 // ── Middleware ──────────────────────────────────────────────────────────────────
 // requestId must be registered FIRST so every other middleware and route
 // handler has `req.id` available for logging / error tracing.
 app.use(requestId);
 // ── CORS: allow Vercel domain (production) + localhost (dev) ────────────────
-const ALLOWED_ORIGINS = [
+const ALLOWED_ORIGINS: Array<string | RegExp> = [
   "https://rungtrongpho.vercel.app",
   // Vercel preview URLs (any sub-branch) — pattern matched below
-  /^https:\/\/[a-z0-9-]+\.vercel\.app$/,
+  /^https:\/\/[a-z0-9-_.]+\.vercel\.app$/i,
   "http://localhost:3000",
   "http://localhost:5173",
   "http://localhost:4173",
-];
+  "http://localhost:8081",
+  process.env.FRONTEND_URL,
+].filter((o): o is string | RegExp => Boolean(o));
 
 app.use(cors({
   origin: (origin, cb) => {

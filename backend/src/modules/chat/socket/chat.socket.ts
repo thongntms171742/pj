@@ -52,13 +52,14 @@ interface JwtPayload {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function resolveActor(socket: Socket): SocketActor | null {
-  const raw =
+  const rawCandidate =
     (socket.handshake.auth?.token as string | undefined) ??
     (socket.handshake.query?.token as string | undefined) ??
-    (socket.handshake.headers?.authorization as string | undefined)?.replace(
-      /^Bearer /,
-      ""
-    );
+    (socket.handshake.headers?.authorization as string | undefined);
+
+  const raw = rawCandidate
+    ? String(rawCandidate).replace(/^Bearer\s+/i, "").trim()
+    : "";
 
   if (!raw) return null;
 

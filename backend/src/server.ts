@@ -20,13 +20,15 @@ import { getPort, getMongoUri } from "./config/env";
 const PORT = getPort();
 const MONGODB_URI = getMongoUri();
 
-const ALLOWED_ORIGINS = [
+const ALLOWED_ORIGINS: Array<string | RegExp> = [
   "https://rungtrongpho.vercel.app",
-  /^https:\/\/[a-z0-9-]+\.vercel\.app$/,
+  /^https:\/\/[a-z0-9-_.]+\.vercel\.app$/i,
   "http://localhost:3000",
   "http://localhost:5173",
   "http://localhost:4173",
-];
+  "http://localhost:8081",
+  process.env.FRONTEND_URL,
+].filter((o): o is string | RegExp => Boolean(o));
 
 export function isOriginAllowed(origin: string | undefined): boolean {
   if (!origin) return true;
@@ -45,9 +47,9 @@ function setupSockets(httpServer: http.Server): Server {
       methods: ["GET", "POST"],
       credentials: true,
     },
-    transports: ["websocket", "polling"],
-    pingInterval: 20_000,
-    pingTimeout: 25_000,
+    transports: ["polling", "websocket"],
+    pingInterval: 25_000,
+    pingTimeout: 60_000,
     upgradeTimeout: 30_000,
     maxHttpBufferSize: 1e6,
     allowEIO3: true,

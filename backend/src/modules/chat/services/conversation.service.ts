@@ -214,13 +214,21 @@ export async function createConversation(
     if (existing) return existing;
   }
 
-  return Conversation.create({
+  const created = await Conversation.create({
     userId: actor.userId,
     status: "open",
     supportMode: "waiting_admin",
     unreadCount: { user: 0, admin: 0 },
     version: 1,
   });
+
+  const dto = await mapConversationWithAdmin(created);
+  emitConversationUpdated({
+    conversationId: String(created._id),
+    conversation: dto,
+  });
+
+  return created;
 }
 
 // ── Read ──────────────────────────────────────────────────────────────────────

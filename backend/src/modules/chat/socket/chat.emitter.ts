@@ -59,14 +59,17 @@ export function emitMessageNew(params: {
       return;
     }
 
-    namespace.to(ChatRooms.conversation(params.conversationId)).emit(
-      ChatServerEvents.MESSAGE_NEW,
-      {
-        conversationId: params.conversationId,
-        message: params.message,
-        echo: params.echo ?? false,
-      }
-    );
+    namespace
+      .to(ChatRooms.conversation(params.conversationId))
+      .to(ChatRooms.admins)
+      .emit(
+        ChatServerEvents.MESSAGE_NEW,
+        {
+          conversationId: params.conversationId,
+          message: params.message,
+          echo: params.echo ?? false,
+        }
+      );
   } catch (err) {
     console.error("[chat.emitter] emitMessageNew failed:", err);
   }
@@ -79,16 +82,19 @@ export function emitConversationUpdated(params: {
 }): void {
   if (!namespace) return;
   try {
-    namespace.to(ChatRooms.conversation(params.conversationId)).emit(
-      ChatServerEvents.CONVERSATION_UPDATED,
-      params
-    );
+    namespace
+      .to(ChatRooms.conversation(params.conversationId))
+      .to(ChatRooms.admins)
+      .emit(
+        ChatServerEvents.CONVERSATION_UPDATED,
+        params
+      );
   } catch (err) {
     console.error("[chat.emitter] emitConversationUpdated failed:", err);
   }
 }
 
-/** Phát thay đổi unread count tới 1 user (tất cả tab/thiết bị). */
+/** Phát thay đổi unread count tới 1 user (tất cả tab/thiết bị) và room admins. */
 export function emitUnreadChanged(params: {
   userId: string;
   conversationId: string;
@@ -96,13 +102,16 @@ export function emitUnreadChanged(params: {
 }): void {
   if (!namespace) return;
   try {
-    namespace.to(ChatRooms.user(params.userId)).emit(
-      ChatServerEvents.UNREAD_CHANGED,
-      {
-        conversationId: params.conversationId,
-        unreadCount: params.unreadCount,
-      }
-    );
+    namespace
+      .to(ChatRooms.user(params.userId))
+      .to(ChatRooms.admins)
+      .emit(
+        ChatServerEvents.UNREAD_CHANGED,
+        {
+          conversationId: params.conversationId,
+          unreadCount: params.unreadCount,
+        }
+      );
   } catch (err) {
     console.error("[chat.emitter] emitUnreadChanged failed:", err);
   }

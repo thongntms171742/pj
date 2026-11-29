@@ -234,9 +234,9 @@ async function runSocketTests() {
     check("CONNECTED event received", connected !== null);
     check("CONNECTED carries userId", connected?.userId === String(userId));
 
-    const { socket: adminSocket } = await connectClient(port, adminToken);
+    const { socket: adminSocket } = await connectClient(port, `Bearer ${adminToken}`);
     clients.push(adminSocket);
-    check("Admin socket connects", adminSocket.connected);
+    check("Admin socket connects with Bearer prefix in auth.token", adminSocket.connected);
 
     const { socket: otherSocket } = await connectClient(port, otherToken);
     clients.push(otherSocket);

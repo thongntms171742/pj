@@ -30,8 +30,8 @@ import {
   loadConversationForActor,
   type ChatActor,
 } from "./chatPermission.service";
-import { incrementUnread, touchLastMessage } from "./conversation.service";
-import { emitMessageNew } from "../socket/chat.emitter";
+import { incrementUnread, mapConversationWithAdmin, touchLastMessage } from "./conversation.service";
+import { emitConversationUpdated, emitMessageNew, emitUnreadChanged } from "../socket/chat.emitter";
 import { messageToDto } from "../dto/chat.mapper";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -190,11 +190,28 @@ export async function sendMessage(
     }
   }
 
-  // Báo realtime cho các client đang subscribe conversation này.
+  // Báo realtime cho các client đang subscribe conversation này + room admins.
   emitMessageNew({
     conversationId: String(conversation._id),
     message: messageToDto(message),
   });
+
+  const freshConv = await Conversation.findById(conversation._id);
+  if (freshConv) {
+    const convDto = await mapConversationWithAdmin(freshConv);
+    emitConversationUpdated({
+      conversationId: String(freshConv._id),
+      conversation: convDto,
+    });
+    emitUnreadChanged({
+      userId: String(freshConv.userId),
+      conversationId: String(freshConv._id),
+      unreadCount: {
+        user: freshConv.unreadCount?.user ?? 0,
+        admin: freshConv.unreadCount?.admin ?? 0,
+      },
+    });
+  }
 
   return { message, duplicate: false };
 }
@@ -317,6 +334,18 @@ export async function markAsRead(
     { _id: conversation._id },
     { $set: { [unreadPath]: 0 } }
   );
+
+  const freshConv = await Conversation.findById(conversation._id);
+  if (freshConv) {
+    emitUnreadChanged({
+      userId: String(freshConv.userId),
+      conversationId: String(freshConv._id),
+      unreadCount: {
+        user: freshConv.unreadCount?.user ?? 0,
+        admin: freshConv.unreadCount?.admin ?? 0,
+      },
+    });
+  }
 
   return { markedCount: result.modifiedCount ?? 0 };
 }
